@@ -1,0 +1,273 @@
+{% extends "base_store.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <h2 class="fw-bold mb-4">Mi Carrito <small class="text-muted fs-6">({{ carrito.items|length }} items)</small>
+        </h2>
+
+        {% if not carrito or not carrito.items %}
+        <div class="alert alert-info text-center py-5">
+            <i class="bi bi-cart-x display-1 text-muted mb-3 opacity-25"></i>
+            <h4 class="mt-3">Tu carrito está vacío</h4>
+            <p class="text-muted">¡Explora nuestras tiendas y encuentra lo que buscas!</p>
+            <a href="{{ url_for('store.home') }}" class="btn btn-primary mt-3">Ir a Comprar</a>
+        </div>
+        {% else %}
+
+        <form action="{{ url_for('store.checkout_cart') }}" method="POST" enctype="multipart/form-data">
+
+            {% for empresa, data in grouped_items.items() %}
+            <div class="card mb-4 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-shop me-2"></i> {{ empresa.nombre_comercial }}</h5>
+                        <span class="badge bg-light text-dark border">
+                            Subtotal: <span id="subtotal-empresa-{{ empresa.id }}" class="company-subtotal-tracking"
+                                data-empresa-id="{{ empresa.id }}"
+                                data-delivery-cost="{{ empresa.costo_delivery_estandar or 10 }}"
+                                data-base-subtotal="{{ data.subtotal }}">
+                                {{ data.subtotal }}
+                            </span> BOB
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Lista de Productos -->
+                    <div class="table-responsive mb-3">
+                        <table class="table align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Precio</th>
+                                    <th>Cant.</th>
+                                    <th>Total</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item_data in data.lista_items %}
+                                {% set item = item_data.obj %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <img src="{{ item.producto.imagen_principal_url }}" class="rounded me-2"
+                                                width="50" height="50" style="object-fit:cover;">
+                                            <div>
+                                                <h6 class="mb-0 small">{{ item.producto.nombre }}</h6>
+                                                {% if item.talla %}
+                                                <span class="badge bg-secondary text-white"
+                                                    style="font-size:0.7em;">Talla: {{ item.talla }}</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ item.producto.precio_venta }}</td>
+                                    <td style="width: 150px;">
+                                        <div class="input-group input-group-sm">
+                                            <button class="btn btn-outline-secondary" type="button"
+                                                onclick="updateQty('{{ item.id }}', '{{ empresa.id }}', -1)">-</button>
+                                            <input type="number" class="form-control text-center"
+                                                value="{{ item.cantidad | int }}" min="1" id="qty-{{ item.id }}"
+                                                readonly>
+                                            <button class="btn btn-outline-secondary" type="button"
+                                                onclick="updateQty('{{ item.id }}', '{{ empresa.id }}', 1)">+</button>
+                                        </div>
+                                    </td>
+                                    <td class="fw-bold" id="subtotal-item-{{ item.id }}">{{ item_data.subtotal }}</td>
+                                    <td class="text-end">
+                                        <button type="submit" form="form-remove-{{ item.id }}"
+                                            class="btn btn-sm btn-outline-danger border-0">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Opciones de Entrega y Pago -->
+                    <div class="row g-4">
+                        <div class="col-md-6 border-end">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-truck"></i> Método de Entrega</h6>
+
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="tipo_entrega_{{ empresa.id }}"
+                                    id="delivery_{{ empresa.id }}" value="DELIVERY" checked
+                                    onchange="toggleDelivery('{{ empresa.id }}')">
+                                <label class="form-check-label" for="delivery_{{ empresa.id }}">
+                                    Envío a Domicilio (+{{ empresa.costo_delivery_estandar or 10 }} BOB)
+                                </label>
+                            </div>
+
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="radio" name="tipo_entrega_{{ empresa.id }}"
+                                    id="tienda_{{ empresa.id }}" value="TIENDA"
+                                    onchange="toggleDelivery('{{ empresa.id }}')">
+                                <label class="form-check-label" for="tienda_{{ empresa.id }}">
+                                    Recoger en Tienda (Gratis)
+                                </label>
+                            </div>
+
+                            <!-- Campos Dinámicos -->
+                            <div id="address-block-{{ empresa.id }}" class="mb-3">
+                                <label class="form-label small">Dirección de Envío</label>
+                                <textarea name="direccion_{{ empresa.id }}" class="form-control form-control-sm"
+                                    rows="2" placeholder="Calle, #, Referencia..."></textarea>
+                            </div>
+
+                            <div id="branch-block-{{ empresa.id }}" class="mb-3 d-none">
+                                <label class="form-label small">Selecciona Sucursal</label>
+                                <select name="sucursal_id_{{ empresa.id }}" class="form-select form-select-sm">
+                                    {% for suc in data.sucursales %}
+                                    <option value="{{ suc.id }}">
+                                        {{ suc.nombre }} - {{ suc.direccion }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-qr-code"></i> Pago (QR)</h6>
+                            <div class="d-flex gap-3 align-items-start">
+                                <div class="text-center p-2 border rounded bg-light">
+                                    {% if empresa.qr_cobro_url %}
+                                    <img src="{{ empresa.qr_cobro_url }}" width="120" height="120" alt="QR Pago">
+                                    <p class="small text-muted mb-0 mt-1">Escanear para pagar</p>
+                                    {% else %}
+                                    <div style="width:120px; height:120px;"
+                                        class="d-flex align-items-center justify-content-center bg-white text-muted">
+                                        <i class="bi bi-image fs-1 opacity-25"></i>
+                                    </div>
+                                    <p class="small text-muted mb-0 mt-1">Sin QR configurado</p>
+                                    {% endif %}
+                                </div>
+                                <div class="flex-grow-1">
+                                    <label class="form-label small">Subir Comprobante</label>
+                                    <input type="file" name="comprobante_{{ empresa.id }}"
+                                        class="form-control form-control-sm" accept="image/*,.pdf" required>
+                                    <div class="form-text small">Sube la captura de tu transferencia.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- Resumen Total -->
+            <div class="card shadow-sm border-0 bg-light">
+                <div class="card-body d-flex justify-content-between align-items-center p-4">
+                    <div>
+                        <h4 class="mb-0 fw-bold">Total a Pagar: <span class="text-primary" id="total-global">{{
+                                total_global }}</span> <span class="text-primary">BOB</span>
+                        </h4>
+                        <small class="text-muted">* Costos de envío se sumarán al procesar según selección.</small>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-lg px-5">
+                        <i class="bi bi-check-circle-fill me-2"></i> Confirmar Pedido
+                    </button>
+                </div>
+            </div>
+
+        </form>
+
+        <!-- Formularios invisibles para eliminar items (fuera del form principal para no conflict) -->
+        {% for item in carrito.items %}
+        <form id="form-remove-{{ item.id }}" action="{{ url_for('store.remove_from_cart', item_id=item.id) }}"
+            method="POST" style="display:none;"></form>
+        {% endfor %}
+
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        recalculateTotals();
+    });
+
+    function toggleDelivery(empresaId) {
+        const isDelivery = document.getElementById('delivery_' + empresaId).checked;
+        const addressBlock = document.getElementById('address-block-' + empresaId);
+        const branchBlock = document.getElementById('branch-block-' + empresaId);
+
+        if (isDelivery) {
+            addressBlock.classList.remove('d-none');
+            branchBlock.classList.add('d-none');
+        } else {
+            addressBlock.classList.add('d-none');
+            branchBlock.classList.remove('d-none');
+        }
+        recalculateTotals();
+    }
+
+    function recalculateTotals() {
+        let globalTotal = 0;
+        const companySpans = document.querySelectorAll('.company-subtotal-tracking');
+
+        companySpans.forEach(span => {
+            const empresaId = span.getAttribute('data-empresa-id');
+            const baseSubtotal = parseFloat(span.getAttribute('data-base-subtotal'));
+            const deliveryCost = parseFloat(span.getAttribute('data-delivery-cost'));
+
+            const radioDelivery = document.getElementById('delivery_' + empresaId);
+            const isDelivery = radioDelivery && radioDelivery.checked;
+
+            let finalCompanyTotal = baseSubtotal;
+            if (isDelivery) {
+                finalCompanyTotal += deliveryCost;
+            }
+
+            span.textContent = finalCompanyTotal.toFixed(2);
+            globalTotal += finalCompanyTotal;
+        });
+
+        const globalElem = document.getElementById('total-global');
+        if (globalElem) {
+            globalElem.textContent = globalTotal.toFixed(2);
+        }
+    }
+
+    function updateQty(itemId, empresaId, change) {
+        const input = document.getElementById('qty-' + itemId);
+        let newQty = parseInt(input.value) + change;
+        if (newQty < 1) return; // Mínimo 1
+
+        input.value = newQty;
+
+        fetch('/carrito/update/' + itemId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ cantidad: newQty })
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    input.value = newQty;
+
+                    const itemSub = document.getElementById('subtotal-item-' + itemId);
+                    if (itemSub) itemSub.textContent = data.item_subtotal.toFixed(2);
+
+                    const compSub = document.getElementById('subtotal-empresa-' + empresaId);
+                    if (compSub) {
+                        compSub.setAttribute('data-base-subtotal', data.company_subtotal);
+                    }
+
+                    recalculateTotals();
+                } else {
+                    alert('Error al actualizar: ' + data.error);
+                    input.value = newQty - change;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                input.value = newQty - change;
+            });
+    }
+</script>
+{% endblock %}

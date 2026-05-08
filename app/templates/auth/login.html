@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Iniciar Sesión - SaaS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card card-shadow border-0">
+            <div class="card-header bg-white text-center py-4">
+                <h4>Bienvenido</h4>
+                <p class="text-muted small mb-0">Ingresa a tu cuenta de empresa o cliente</p>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('auth.login') }}">
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Correo Electrónico</label>
+                        <input type="email" class="form-control" id="email" name="email"
+                            placeholder="nombre@ejemplo.com" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Contraseña</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                        <div class="text-end mt-1">
+                            <a href="{{ url_for('auth.reset_request') }}"
+                                class="text-muted small text-decoration-none">¿Olvidaste tu contraseña?</a>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">Ingresar</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card-footer bg-light text-center py-3">
+
+                <div class="mb-2">
+                    <span class="text-muted small">¿Eres nuevo aquí?</span>
+                    <a href="{{ url_for('auth.registro_cliente') }}" class="fw-bold text-decoration-none ms-1">Crear
+                        cuenta personal</a>
+                </div>
+
+                <hr class="my-2 opacity-25">
+
+                <div class="mt-2">
+                    <small class="text-muted">¿Quieres vender con nosotros?</small><br>
+                    <a href="{{ url_for('auth.registro_empresa') }}"
+                        class="small text-decoration-none text-secondary">Registra tu tienda aquí</a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Clientes - {{ empresa.nombre_comercial }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb bg-white p-3 rounded shadow-sm">
+        <li class="breadcrumb-item"><a href="{{ url_for('superadmin.dashboard') }}"
+                class="text-decoration-none text-secondary"><i class="bi bi-shield-lock-fill"></i> Superadmin</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('superadmin.detalle_empresa', empresa_id=empresa.id) }}"
+                class="text-decoration-none text-secondary">{{ empresa.nombre_comercial }}</a></li>
+        <li class="breadcrumb-item active fw-bold text-dark" aria-current="page">Clientes</li>
+    </ol>
+</nav>
+
+<div class="card border-0 mb-4 bg-info text-dark shadow overflow-hidden" style="border-radius: 15px;">
+    <div class="card-body p-4 position-relative d-flex align-items-center justify-content-between">
+        <div>
+            <h2 class="fw-bold mb-1">Gestión de Clientes</h2>
+            <p class="mb-0 opacity-75">Administra la base de usuarios de esta empresa. Las eliminaciones son lógicas
+                (Soft Delete).</p>
+        </div>
+        <i class="bi bi-people display-4 opacity-50"></i>
+    </div>
+</div>
+
+<!-- NAVEGACIÓN ENTRE PESTAÑAS -->
+<ul class="nav nav-pills nav-fill mb-4 p-2 bg-white shadow-sm rounded">
+    <li class="nav-item">
+        <a class="nav-link text-dark" href="{{ url_for('superadmin.detalle_empresa', empresa_id=empresa.id) }}">
+            <i class="bi bi-bar-chart-fill"></i> Resumen
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark" href="{{ url_for('superadmin.empresa_ventas', empresa_id=empresa.id) }}">
+            <i class="bi bi-receipt"></i> Ventas
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link active fw-bold" href="#">
+            <i class="bi bi-people-fill"></i> Clientes
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark" href="{{ url_for('superadmin.empresa_productos', empresa_id=empresa.id) }}">
+            <i class="bi bi-box-seam"></i> Productos
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark" href="{{ url_for('superadmin.empresa_categorias', empresa_id=empresa.id) }}">
+            <i class="bi bi-tags-fill"></i> Categorías
+        </a>
+    </li>
+</ul>
+
+<ul class="nav nav-tabs mt-4">
+    <li class="nav-item">
+        <a class="nav-link {% if estado == 'activos' %}active fw-bold{% endif %}"
+            href="{{ url_for('superadmin.empresa_clientes', empresa_id=empresa.id, estado='activos') }}">Activos</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-danger {% if estado == 'eliminados' %}active fw-bold{% endif %}"
+            href="{{ url_for('superadmin.empresa_clientes', empresa_id=empresa.id, estado='eliminados') }}">Eliminados
+            (Papelera)</a>
+    </li>
+</ul>
+
+<div class="card border-top-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th class="ps-4">Nombre</th>
+                    <th>Email</th>
+                    <th>Teléfono</th>
+                    <th class="text-center">Creado</th>
+                    <th class="text-end pe-4">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cliente in clientes %}
+                <tr>
+                    <td class="ps-4 fw-bold">{{ cliente.nombre }}</td>
+                    <td>{{ cliente.email }}</td>
+                    <td>{{ cliente.telefono or '-' }}</td>
+                    <td class="text-center">{{ cliente.creado_at.strftime('%Y-%m-%d') }}</td>
+                    <td class="text-end pe-4">
+                        {% if cliente.activo %}
+                        <form action="{{ url_for('superadmin.cliente_soft_delete', cliente_id=cliente.id) }}"
+                            method="POST"
+                            onsubmit="return confirm('¿Desactivar cliente? Desaparecerá del panel de la empresa pero NO se borrará de la BD.');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash"></i> Eliminar
+                            </button>
+                        </form>
+                        {% else %}
+                        <form action="{{ url_for('superadmin.cliente_restore', cliente_id=cliente.id) }}" method="POST">
+                            <button type="submit" class="btn btn-success btn-sm">
+                                <i class="bi bi-recycle"></i> Restaurar
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-5">
+                        {% if estado == 'eliminados' %}
+                        No hay clientes eliminados.
+                        {% else %}
+                        No hay clientes activos en esta empresa.
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

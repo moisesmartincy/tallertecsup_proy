@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Mis Clientes - {{ current_user.empresa.nombre_comercial }}{% endblock %}
+
+{% block content %}
+{% include "tenant/navbar.html" %}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <h2>Cartera de Clientes</h2>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-secondary">
+                    <tr>
+                        <th class="ps-4">Cliente</th>
+                        <th>Email</th>
+                        <th>Total Pedidos</th>
+                        <th>Total Gastado</th>
+                        <th>Última Compra</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cliente, total_pedidos, total_gastado, ultima_compra in clientes %}
+                    <tr>
+                        <td class="ps-4 fw-bold">{{ cliente.nombre }}</td>
+                        <td>{{ cliente.email }}</td>
+                        <td class="text-center">{{ total_pedidos }}</td>
+                        <td class="fw-bold text-success">{{ total_gastado }} BOB</td>
+                        <td>{{ ultima_compra.strftime('%d/%m/%Y') }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">Aún no tienes clientes registrados.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

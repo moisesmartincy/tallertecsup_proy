@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Productos - {{ current_user.empresa.nombre_comercial }}{% endblock %}
+
+{% block content %}
+{% include "tenant/navbar.html" %}
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h2 class="mb-0"><i class="bi bi-box-seam"></i> Mis Productos</h2>
+
+    <div class="d-flex align-items-center gap-2">
+        <!-- Buscador -->
+        <form action="{{ url_for('tenant.productos') }}" method="GET" class="d-flex">
+            <!-- Preservar otros params si es necesario, o solo buscar en 'active' -->
+            <input type="hidden" name="view" value="{{ request.args.get('view', 'active') }}">
+            <div class="input-group">
+                <input type="text" name="q" class="form-control" placeholder="Buscar producto..."
+                    value="{{ request.args.get('q', '') }}">
+                <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
+            </div>
+        </form>
+
+        {% if view_mode != 'trash' %}
+        <a href="{{ url_for('tenant.producto_create') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Nuevo
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+{% if categoria_actual %}
+<div class="alert alert-info d-flex justify-content-between align-items-center">
+    <span>
+        <i class="bi bi-funnel-fill"></i> Filtrando por categoría: <strong>{{ categoria_actual.nombre }}</strong>
+    </span>
+    <a href="{{ url_for('tenant.productos') }}" class="btn btn-sm btn-outline-dark">
+        Ver Todos
+    </a>
+</div>
+{% endif %}
+
+<!-- Tabs de Navegación -->
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link {% if view_mode != 'trash' %}active fw-bold{% endif %}"
+            href="{{ url_for('tenant.productos') }}">
+            <i class="bi bi-check-circle"></i> Activos
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if view_mode == 'trash' %}active fw-bold text-danger{% else %}text-muted{% endif %}"
+            href="{{ url_for('tenant.productos', view='trash') }}">
+            <i class="bi bi-trash"></i> Papelera
+        </a>
+    </li>
+</ul>
+
+<div class="card card-shadow border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4" style="width: 80px;">Img</th>
+                        <th>Nombre</th>
+                        <th>SKU</th>
+                        <th>Categoría</th>
+                        <th>Precio</th>
+                        <th class="text-center">Stock Total</th>
+                        <th class="text-end pe-4">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in productos.items %}
+                    <tr>
+                        <td class="ps-4">
+                            {% if p.imagen_principal_url %}
+                            <img src="{{ url_for('static', filename=p.imagen_principal_url) }}" class="rounded"
+                                style="width: 40px; height: 40px; object-fit: cover;">
+                            {% else %}
+                            <div class="bg-secondary text-white rounded d-flex align-items-center justify-content-center"
+                                style="width: 40px; height: 40px;"><i class="bi bi-image"></i></div>
+                            {% endif %}
+                        </td>
+                        <td class="fw-bold">{{ p.nombre }}</td>
+                        <td class="text-muted small">{{ p.sku or '-' }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ p.categoria.nombre if p.categoria else 'Sin
+                                Categoría' }}</span></td>
+                        <td class="fw-bold text-success">{{ "%.2f"|format(p.precio_venta) }}</td>
+                        <td class="text-center">
+                            {# Calcular stock total sumando inventarios #}
+                            {% set total_stock = 0 %}
+                            <span class="badge bg-secondary">Ver detalle</span>
+                        </td>
+                        <td class="text-end pe-4">
+                            {% if view_mode == 'trash' %}
+                            <form action="{{ url_for('tenant.producto_restore', id=p.id) }}" method="POST"
+                                class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-success" title="Restaurar">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Restaurar
+                                </button>
+                            </form>
+                            {% else %}
+                            <a href="{{ url_for('tenant.producto_edit', id=p.id) }}"
+                                class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                            <form action="{{ url_for('tenant.producto_delete', id=p.id) }}" method="POST"
+                                class="d-inline" onsubmit="return confirm('¿Mover a papelera?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i
+                                        class="bi bi-trash"></i></button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                            No tienes productos registrados aún.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if productos.pages > 1 %}
+    <div class="card-footer bg-white">
+        <nav>
+            <ul class="pagination justify-content-center mb-0">
+                {% for page in productos.iter_pages() %}
+                {% if page %}
+                <li class="page-item {% if page == productos.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('tenant.productos', page=page) }}">{{ page }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                {% endfor %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

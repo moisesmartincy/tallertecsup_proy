@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Confirmar Pago - SaaS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6">
+        <div class="card card-shadow border-0">
+            <div class="card-header bg-white text-center py-4">
+                <h4 class="text-primary">Confirmación de Pago</h4>
+                <p class="text-muted mb-0">Para activar tu plan <strong>{{ plan_nombre }}</strong>, por favor realiza el
+                    pago.</p>
+            </div>
+            <div class="card-body p-4 text-center">
+
+                <div class="mb-4">
+                    <p class="fw-bold mb-2">Escanea este código QR desde tu app bancaria:</p>
+                    <!-- Puedes reemplazar esta URL con la ruta a tu imagen real de QR -->
+                    <img src="https://via.placeholder.com/250x250.png?text=QR+Bancario" alt="Código QR"
+                        class="img-fluid border p-2 rounded">
+                    <p class="mt-2 text-muted small">Monto a transferir: <strong>${{ "%.2f"|format(monto) }}</strong>
+                    </p>
+                </div>
+
+                <hr>
+
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3 text-start">
+                        <label for="comprobante" class="form-label fw-bold">Sube tu comprobante (Foto/Captura):</label>
+                        <input type="file" class="form-control" id="comprobante" name="comprobante" accept="image/*"
+                            required>
+                        <div class="form-text">Formatos aceptados: JPG, PNG, JPEG. Máx 5MB.</div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="bi bi-check-circle-fill"></i> Enviar Comprobante
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer bg-light text-center py-3">
+                <small class="text-muted">Una vez enviado, verificaremos tu pago en menos de 24hrs.</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

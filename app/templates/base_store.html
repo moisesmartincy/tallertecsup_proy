@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marketplace SaaS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        /* Estilos personalizados para parecerse a la imagen */
+        .navbar-brand {
+            font-family: serif;
+            font-style: italic;
+            font-weight: bold;
+            font-size: 2rem;
+            color: #d32f2f !important;
+        }
+
+        .nav-link {
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #333 !important;
+        }
+
+        .nav-link.active {
+            border-bottom: 2px solid #d32f2f;
+        }
+
+        .search-bar {
+            border-bottom: 1px solid #ccc;
+            padding: 10px 0;
+        }
+
+        .form-search {
+            border: none;
+            border-bottom: 1px solid transparent;
+            width: 100%;
+        }
+
+        .form-search:focus {
+            outline: none;
+            border-bottom: 1px solid #000;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="bg-white py-3 border-bottom">
+        <div class="container d-flex justify-content-between align-items-center">
+            <ul class="nav">
+                <li class="nav-item"><a class="nav-link text-dark fw-bold" href="#"><i
+                            class="bi bi-fire text-danger"></i> Novedades</a></li>
+                <li class="nav-item"><a class="nav-link text-dark" href="#"><i class="bi bi-tag-fill text-primary"></i>
+                        Ofertas</a></li>
+                <li class="nav-item"><a class="nav-link text-dark" href="#"><i
+                            class="bi bi-lightning-fill text-warning"></i> Tendencias</a></li>
+            </ul>
+
+            <a class="navbar-brand mx-auto" href="{{ url_for('store.home') }}">MultiSys</a>
+
+            <div class="d-flex gap-3 text-dark">
+                <i class="bi bi-search h5 cursor-pointer"></i>
+                <a href="{{ url_for('store.carrito_view') }}" class="text-dark position-relative">
+                    <i class="bi bi-cart h5"></i>
+                    {% if cart_item_count > 0 %}
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                        style="font-size: 0.6rem;">
+                        {{ cart_item_count }}
+                        <span class="visually-hidden">items en carrito</span>
+                    </span>
+                    {% endif %}
+                </a>
+                <i class="bi bi-heart h5"></i>
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('store.historial_compras') }}" class="text-dark small text-decoration-none me-2">
+                    <i class="bi bi-clock-history"></i> Historial
+                </a>
+                <a href="{{ url_for('store.perfil') }}" class="text-dark small text-decoration-none me-2">
+                    <i class="bi bi-gear-fill"></i> Configurar
+                </a>
+                <span class="text-dark small border-end pe-2 me-2">Hola, {{ current_user.nombre_completo.split()[0]
+                    }}</span>
+                <a href="{{ url_for('auth.logout') }}" class="text-danger"><i class="bi bi-box-arrow-right h5"></i></a>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="text-dark"><i class="bi bi-person h5"></i></a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <div class="container mt-4 mb-4">
+        <div class="d-flex align-items-center border p-2 bg-white">
+            <div class="px-3 border-end text-danger fw-bold cursor-pointer" id="btnToggleFilters"
+                onclick="toggleSidebar()">
+                <i class="bi bi-slash-circle"></i> <span id="textToggleFilters">Ocultar filtros</span>
+            </div>
+            <div class="flex-grow-1 px-3">
+                <form action="{{ url_for('store.home') }}" method="GET">
+                    <input type="text" name="q" value="{{ query or '' }}" placeholder="Buscar productos..."
+                        class="form-search text-muted">
+                </form>
+            </div>
+            <div class="px-3 text-muted small">
+                Sin Resultados
+            </div>
+        </div>
+    </div>
+
+    <div class="container pb-5">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebarFilters');
+            const grid = document.getElementById('productGrid');
+            const btnText = document.getElementById('textToggleFilters');
+            const icon = document.querySelector('#btnToggleFilters i');
+
+            if (sidebar.classList.contains('d-none')) {
+                // Show Sidebar
+                sidebar.classList.remove('d-none');
+                grid.classList.remove('col-md-12');
+                grid.classList.add('col-md-9');
+                btnText.textContent = "Ocultar filtros";
+                icon.classList.remove('bi-filter');
+                icon.classList.add('bi-slash-circle');
+            } else {
+                // Hide Sidebar
+                sidebar.classList.add('d-none');
+                grid.classList.remove('col-md-9');
+                grid.classList.add('col-md-12');
+                btnText.textContent = "Mostrar filtros";
+                icon.classList.remove('bi-slash-circle');
+                icon.classList.add('bi-filter');
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Detalle Venta #{{ venta.id.hex[:8] }} - {{ current_user.empresa.nombre_comercial }}{% endblock %}
+
+{% block content %}
+{% include "tenant/navbar.html" %}
+
+<div class="row justify-content-center">
+    <!-- Columna Izquierda: Detalles PEdido -->
+    <div class="col-md-8">
+        <div class="card shadow-sm mb-4 border-0">
+            <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between">
+                <h4 class="fw-bold">Pedido #{{ venta.id.hex[:8] }}</h4>
+                <span class="text-muted small">{{ venta.fecha_venta.strftime('%d/%m/%Y %H:%M') }}</span>
+            </div>
+            <div class="card-body p-4">
+                <!-- Cliente -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-muted text-uppercase small fw-bold">Cliente</h6>
+                        <p class="mb-0 fw-bold fs-5">{{ venta.cliente.nombre }}</p>
+                        <p class="mb-0">{{ venta.cliente.email }}</p>
+                        <p class="mb-0">{{ venta.cliente.telefono }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        {% if venta.tipo_entrega == 'DELIVERY' %}
+                        <h6 class="text-info text-uppercase small fw-bold"><i class="bi bi-truck"></i> Delivery</h6>
+                        <p class="mb-1 fw-bold">Dirección de Entrega:</p>
+                        <p class="bg-light p-2 rounded">{{ venta.direccion_entrega }}</p>
+                        {% else %}
+                        <h6 class="text-secondary text-uppercase small fw-bold"><i class="bi bi-shop"></i> Recojo en
+                            Tienda</h6>
+                        {% if venta.sucursal %}
+                        <p class="mb-1 fw-bold">Punto de Recogida:</p>
+                        <div class="bg-light p-2 rounded border">
+                            <strong class="d-block text-dark">{{ venta.sucursal.nombre }}</strong>
+                            <small class="text-muted">{{ venta.sucursal.direccion }}</small>
+                        </div>
+                        {% else %}
+                        <p class="text-muted small">El cliente pasará a recoger el producto.</p>
+                        {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+
+                <hr>
+
+                <!-- Productos -->
+                <h6 class="text-muted text-uppercase small fw-bold mb-3">Productos</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Talla</th>
+                                <th class="text-end">Cant.</th>
+                                <th class="text-end">Precio</th>
+                                <th class="text-end">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for detalle in venta.detalles %}
+                            <tr>
+                                <td>{{ detalle.producto.nombre }}</td>
+                                <td>
+                                    {% if detalle.talla %}
+                                    <span class="badge bg-light text-dark border">{{ detalle.talla }}</span>
+                                    {% else %}
+                                    <span class="text-muted small">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">{{ detalle.cantidad|int }}</td>
+                                <td class="text-end">{{ detalle.precio_unitario_aplicado }}</td>
+                                <td class="text-end fw-bold">{{ detalle.total_linea }}</td>
+                            </tr>
+                            {% endfor %}
+                            {% if venta.tipo_entrega == 'DELIVERY' %}
+                            <tr>
+                                <td colspan="4" class="text-end text-muted">Costo Delivery</td>
+                                <td class="text-end text-muted">{{ venta.costo_delivery }}</td>
+                            </tr>
+                            {% endif %}
+                            <tr class="fs-5">
+                                <td colspan="4" class="text-end fw-bold">Total</td>
+                                <td class="text-end fw-bold text-primary">{{ venta.total_empresa }} BOB</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Acciones de Entrega -->
+                {% if venta.estado_pago == 'Verificado' %}
+                <hr>
+                <h6 class="text-muted text-uppercase small fw-bold mb-3">Gestión de Entrega</h6>
+                <form method="POST" class="d-flex gap-2">
+                    {% if venta.estado_entrega == 'Pendiente' %}
+                    <button name="accion" value="marcar_enviado" class="btn btn-info text-white fw-bold">
+                        <i class="bi bi-box-seam"></i> Marcar como Enviado/Listo
+                    </button>
+                    {% elif venta.estado_entrega == 'Enviado' %}
+                    <button name="accion" value="marcar_entregado" class="btn btn-success fw-bold">
+                        <i class="bi bi-check-lg"></i> Confirmar Entrega Final
+                    </button>
+                    {% else %}
+                    <div class="alert alert-success w-100 mb-0">
+                        <i class="bi bi-check-circle-fill"></i> Este pedido ya fue entregado.
+                    </div>
+                    {% endif %}
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Columna Derecha: Pagos -->
+    <div class="col-md-4">
+        <div
+            class="card shadow-sm border-0 {% if venta.estado_pago == 'Verificado' %}border-success border-2{% endif %}">
+            <div class="card-header bg-white fw-bold">Estado del Pago</div>
+            <div class="card-body text-center">
+                {% if venta.estado_pago == 'Verificado' %}
+                <div class="text-success mb-3">
+                    <i class="bi bi-patch-check-fill display-1"></i>
+                    <h3>Pagado</h3>
+                </div>
+                {% else %}
+                <div class="mb-3">
+                    {% if venta.comprobante_pdf_url %}
+                    <h6 class="mb-2">Comprobante Subido</h6>
+                    <a href="#" data-bs-toggle="modal" data-bs-target="#modalComprobante">
+                        <img src="{{ url_for('static', filename='comprobantes/' + venta.comprobante_pdf_url) }}"
+                            class="img-fluid rounded border shadow-sm" style="max-height: 200px;">
+                    </a>
+                    <p class="small text-muted mt-2">Click para ampliar</p>
+                    {% else %}
+                    <div class="py-4 bg-light text-muted rounded">
+                        <i class="bi bi-image fs-1"></i>
+                        <p class="mb-0">Sin comprobante aún</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if venta.comprobante_pdf_url %}
+                <form method="POST" class="d-grid">
+                    <button name="accion" value="confirmar_pago" class="btn btn-success fw-bold">
+                        <i class="bi bi-check-circle"></i> Confirmar Pago Valido
+                    </button>
+                </form>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Comprobante Zoom -->
+{% if venta.comprobante_pdf_url %}
+<div class="modal fade" id="modalComprobante" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body p-0">
+                <img src="{{ url_for('static', filename='comprobantes/' + venta.comprobante_pdf_url) }}"
+                    class="img-fluid w-100">
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

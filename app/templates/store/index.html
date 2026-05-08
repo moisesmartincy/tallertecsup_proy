@@ -1,0 +1,227 @@
+{% extends "base_store.html" %}
+
+{% block content %}
+<div class="row">
+    <!-- SIDEBAR FILTROS -->
+    <div class="col-md-3" id="sidebarFilters">
+        <form action="{{ url_for('store.home') }}" method="GET" id="filterForm">
+            <!-- Mantener la query del buscador principal -->
+            <input type="hidden" name="q" value="{{ query or '' }}">
+
+            <div class="d-grid mb-3">
+                <button type="submit" class="btn btn-dark btn-sm rounded-pill">
+                    <i class="bi bi-funnel-fill"></i> Aplicar Filtros
+                </button>
+            </div>
+
+            <!-- FILTRO PRECIO -->
+            <div class="card border-0 bg-light mb-3">
+                <div class="card-body p-2">
+                    <h6 class="fw-bold small mb-2"><i class="bi bi-cash-coin"></i> Rango de Precio</h6>
+                    <div class="input-group input-group-sm mb-2">
+                        <span class="input-group-text">Min</span>
+                        <input type="number" name="min_price" class="form-control" value="{{ min_price or '' }}"
+                            placeholder="0">
+                    </div>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text">Max</span>
+                        <input type="number" name="max_price" class="form-control" value="{{ max_price or '' }}"
+                            placeholder="Max">
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-2">
+
+            <!-- CATEGORÍAS -->
+            <h6 class="fw-bold mb-2 d-flex justify-content-between cursor-pointer small" data-bs-toggle="collapse"
+                data-bs-target="#collapseCats" aria-expanded="true">
+                CATEGORÍAS <i class="bi bi-chevron-down"></i>
+            </h6>
+            <div class="collapse show" id="collapseCats">
+                <input type="text" class="form-control form-control-sm mb-2" id="searchCatsInput"
+                    placeholder="Buscar categoría...">
+                <ul class="list-unstyled small text-muted custom-scroll" style="max-height: 200px; overflow-y: auto;"
+                    id="catsList">
+                    {% for cat in categorias %}
+                    <li class="mb-1 cat-item d-flex align-items-center">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="cats" value="{{ cat.nombre }}"
+                                id="cat_{{ loop.index }}" {% if selected_cats and cat.nombre in selected_cats
+                                %}checked{% endif %}>
+                            <label class="form-check-label text-secondary" for="cat_{{ loop.index }}">
+                                {{ cat.nombre }}
+                            </label>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <hr class="my-2">
+
+            <!-- TIENDAS -->
+            <h6 class="fw-bold mt-2 mb-2 d-flex justify-content-between cursor-pointer small" data-bs-toggle="collapse"
+                data-bs-target="#collapseStores" aria-expanded="true">
+                TIENDAS OFICIALES <i class="bi bi-shop"></i>
+            </h6>
+            <div class="collapse show" id="collapseStores">
+                <input type="text" class="form-control form-control-sm mb-2" id="searchStoresInput"
+                    placeholder="Buscar tienda...">
+                <ul class="list-unstyled small text-muted custom-scroll" style="max-height: 250px; overflow-y: auto;"
+                    id="storesList">
+                    {% for emp in empresas %}
+                    <li class="mb-1 store-item">
+                        <div class="form-check d-flex align-items-center">
+                            <input class="form-check-input me-2" type="checkbox" name="shops" value="{{ emp.id }}"
+                                id="shop_{{ emp.id }}" {% if selected_shops and emp.id|string in selected_shops
+                                %}checked{% endif %}>
+                            <label class="form-check-label d-flex align-items-center cursor-pointer"
+                                for="shop_{{ emp.id }}">
+                                {% if emp.logo_url %}
+                                <img src="{{ url_for('static', filename=emp.logo_url) }}"
+                                    class="rounded-circle me-2 border" width="20" height="20">
+                                {% else %}
+                                <i class="bi bi-building me-2"></i>
+                                {% endif %}
+                                <span class="store-name">{{ emp.nombre_comercial }}</span>
+                            </label>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Filtro Categorías
+            const searchCats = document.getElementById('searchCatsInput');
+            const listCats = document.getElementById('catsList');
+            if (searchCats && listCats) {
+                searchCats.addEventListener('keyup', function () {
+                    const term = this.value.toLowerCase();
+                    const items = listCats.getElementsByTagName('li');
+                    Array.from(items).forEach(item => {
+                        const text = item.textContent || item.innerText;
+                        item.style.display = text.toLowerCase().indexOf(term) > -1 ? '' : 'none';
+                    });
+                });
+            }
+
+            // Filtro Tiendas
+            const searchStores = document.getElementById('searchStoresInput');
+            const listStores = document.getElementById('storesList');
+            if (searchStores && listStores) {
+                searchStores.addEventListener('keyup', function () {
+                    const term = this.value.toLowerCase();
+                    const items = listStores.getElementsByTagName('li');
+                    Array.from(items).forEach(item => {
+                        const text = item.textContent || item.innerText;
+                        item.style.display = text.toLowerCase().indexOf(term) > -1 ? '' : 'none';
+                    });
+                });
+            }
+        });
+    </script>
+
+    <!-- PRODUCT GRID -->
+    <div class="col-md-9" id="productGrid">
+        {% if not productos %}
+        <div class="alert alert-info border-0 shadow-sm text-center py-5">
+            <i class="bi bi-search display-1 text-muted mb-3 opacity-25"></i>
+            <h4>No encontramos productos</h4>
+            <p class="text-muted">Intenta ajustar tus filtros de búsqueda.</p>
+            <a href="{{ url_for('store.home') }}" class="btn btn-primary btn-sm rounded-pill px-4">Limpiar Filtros</a>
+        </div>
+        {% else %}
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+            {% for producto in productos %}
+            <div class="col">
+                <div class="card h-100 border-0">
+                    <div class="position-relative bg-light overflow-hidden">
+                        <img src="{{ producto.imagen_principal_url }}" class="card-img-top" alt="{{ producto.nombre }}"
+                            style="object-fit: cover; height: 350px;">
+                        {% if producto.es_promocion %}
+                        <span class="position-absolute top-0 start-0 badge bg-danger m-2">-{{
+                            producto.descuento_porcentaje | int }}%</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="card-body px-0 pt-3">
+                        <h6 class="card-title text-uppercase font-monospace mb-1" style="font-size: 0.9rem;">
+                            {{ producto.nombre }}
+                        </h6>
+                        <p class="card-text small text-muted mb-1">
+                            <i class="bi bi-shop"></i> {{ producto.empresa.nombre_comercial }}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <p class="card-text fw-bold mb-0">
+                                {% if producto.es_promocion %}
+                                <span class="text-danger">{{ (producto.precio_venta * (1 -
+                                    producto.descuento_porcentaje/100)) | round(2) }} BOB</span>
+                                <small class="text-muted text-decoration-line-through decoration-danger small ms-1">{{
+                                    producto.precio_venta }}</small>
+                                {% else %}
+                                {{ producto.precio_venta }} BOB
+                                {% endif %}
+                            </p>
+                        </div>
+
+                        <!-- Colores/Tallas -->
+                        <form action="{{ url_for('store.add_to_cart', producto_id=producto.id) }}" method="POST">
+                            {% if producto.tallas_disponibles %}
+                            <div class="mt-2 mb-2">
+                                <p class="small fw-bold mb-1 text-muted" style="font-size: 0.75rem;">Selecciona Talla:
+                                </p>
+                                <div class="d-flex flex-wrap gap-1" id="sizes-{{ producto.id }}">
+                                    <input type="hidden" name="talla" id="talla-input-{{ producto.id }}" required>
+                                    {% for talla in producto.tallas_disponibles %}
+                                    <button type="button"
+                                        class="btn btn-outline-secondary btn-sm p-0 px-2 fw-bold btn-size"
+                                        style="font-size: 0.75rem;"
+                                        onclick="selectSize('{{ producto.id }}', '{{ talla }}', this)">
+                                        {{ talla }}
+                                    </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            <div class="mt-3 d-grid">
+                                <button type="submit" class="btn btn-dark btn-sm rounded-0">
+                                    <i class="bi bi-cart-plus me-1"></i> Añadir
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    function selectSize(prodId, talla, btnElement) {
+        // 1. Highlight Button
+        const container = document.getElementById('sizes-' + prodId);
+        const buttons = container.getElementsByClassName('btn-size');
+        Array.from(buttons).forEach(b => {
+            b.classList.remove('btn-dark', 'text-white');
+            b.classList.add('btn-outline-secondary');
+        });
+
+        btnElement.classList.remove('btn-outline-secondary');
+        btnElement.classList.add('btn-dark', 'text-white');
+
+        // 2. Update Hidden Input for Form
+        const input = document.getElementById('talla-input-' + prodId);
+        if (input) {
+            input.value = talla;
+        }
+    }
+</script>
+{% endblock %}

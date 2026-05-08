@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block title %}Panel de Control - {{ current_user.empresa.nombre_comercial }}{% endblock %}
+
+{% block content %}
+{% include "tenant/navbar.html" %}
+
+<div class="row">
+  <!-- Tarjeta Plan -->
+  <div class="col-md-4">
+    <div class="card text-white bg-primary mb-3 shadow-sm h-100">
+      <div class="card-header bg-primary border-0 fw-bold d-flex justify-content-between align-items-center">
+        <span>Plan Actual</span>
+        <i class="bi bi-star-fill text-warning"></i>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title fw-bold">{{ current_user.empresa.plan.nombre }}</h3>
+        <p class="card-text mb-1"><i class="bi bi-percent"></i> Comisión: {{
+          current_user.empresa.plan.comision_porcentaje }}%</p>
+        <p class="card-text mb-3">
+          <small>
+            {% if current_user.empresa.plan.limite_productos %}
+            Límite: {{ current_user.empresa.plan.limite_productos }} prods.
+            {% else %}
+            Productos Ilimitados
+            {% endif %}
+          </small>
+        </p>
+        <a href="{{ url_for('tenant.planes') }}" class="btn btn-light text-primary w-100 fw-bold">
+          <i class="bi bi-arrow-up-circle"></i> Mejorar Plan
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Estadísticas Rápidas -->
+  <div class="col-md-4">
+    <div class="row g-3">
+      <div class="col-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body d-flex align-items-center">
+            <div class="bg-light rounded-circle p-3 me-3 text-primary">
+              <i class="bi bi-box-seam fs-3"></i>
+            </div>
+            <div>
+              <h6 class="text-muted mb-0">Total Productos</h6>
+              <h3 class="fw-bold mb-0">{{ total_productos }}</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body d-flex align-items-center">
+            <div class="bg-light rounded-circle p-3 me-3 text-success">
+              <i class="bi bi-shop fs-3"></i>
+            </div>
+            <div>
+              <h6 class="text-muted mb-0">Sucursales Activas</h6>
+              <h3 class="fw-bold mb-0">{{ total_sucursales }}</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Estado de Cuenta -->
+  <div class="col-md-4">
+    <div
+      class="card text-white h-100 shadow-sm {% if current_user.empresa.esta_activa %}bg-success{% else %}bg-warning{% endif %}">
+      <div class="card-header border-0 fw-bold">Estado de Cuenta</div>
+      <div class="card-body">
+        {% if current_user.empresa.esta_activa %}
+        <h3 class="card-title"><i class="bi bi-check-circle"></i> Activa</h3>
+        <p class="card-text">Tu tienda está operativa y visible.</p>
+        {% else %}
+        {% if current_user.empresa.estado_registro == 'Pendiente_Pago' %}
+        <h4 class="card-title"><i class="bi bi-currency-exchange"></i> Pago Pendiente</h4>
+        <p class="card-text small">Realiza el pago para activar las funciones de tu plan.</p>
+        <a href="{{ url_for('auth.confirmar_pago') }}" class="btn btn-dark btn-sm w-100 mt-2">Subir Comprobante</a>
+        {% elif current_user.empresa.estado_registro == 'En_Revision' %}
+        <h4 class="card-title"><i class="bi bi-hourglass-split"></i> En Revisión</h4>
+        <p class="card-text small">Estamos validando tu pago.</p>
+        {% else %}
+        <h4 class="card-title">Inactiva/Suspendida</h4>
+        <p class="card-text">Contacta a soporte.</p>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECCIÓN SUCURSALES E INVENTARIO -->
+<h4 class="mb-3 text-secondary fw-bold"><i class="bi bi-shop-window"></i> Mis Sucursales e Inventario</h4>
+<div class="row g-4">
+  {% for suc in sucursales %}
+  <div class="col-lg-6 col-xl-4">
+    <div class="card h-100 card-shadow border-0">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <h5 class="mb-0 fw-bold {% if suc.es_matriz %}text-primary{% endif %}">
+          {% if suc.es_matriz %}<i class="bi bi-star-fill text-warning me-1"></i>{% endif %}
+          {{ suc.nombre }}
+        </h5>
+        <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal"
+          data-bs-target="#editSucursalModal{{ suc.id }}">
+          <i class="bi bi-pencil"></i> Editar
+        </button>
+      </div>
+      <div class="card-body">
+        <p class="small text-muted mb-2"><i class="bi bi-geo-alt"></i> {{ suc.direccion }}</p>
+        <p class="small text-muted mb-3"><i class="bi bi-telephone"></i> {{ suc.telefono or 'N/A' }} | <i
+            class="bi bi-map"></i> {{ suc.departamento }}</p>
+
+        <!-- Tabs de Navegación -->
+        <ul class="nav nav-tabs nav-fill mb-3" id="tabBranch{{ suc.id }}" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active py-1 small fw-bold" id="inv-tab-{{ suc.id }}" data-bs-toggle="tab"
+              data-bs-target="#inv-{{ suc.id }}" type="button" role="tab" aria-controls="inv-{{ suc.id }}"
+              aria-selected="true">Inventario</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link py-1 small fw-bold" id="cat-tab-{{ suc.id }}" data-bs-toggle="tab"
+              data-bs-target="#cat-{{ suc.id }}" type="button" role="tab" aria-controls="cat-{{ suc.id }}"
+              aria-selected="false">Categorías</button>
+          </li>
+        </ul>
+
+        <div class="tab-content" id="tabBranchContent{{ suc.id }}">
+          <!-- TAB INVENTARIO -->
+          <div class="tab-pane fade show active" id="inv-{{ suc.id }}" role="tabpanel"
+            aria-labelledby="inv-tab-{{ suc.id }}">
+            <div class="border rounded p-2 bg-light" style="max-height: 250px; overflow-y: auto;">
+              {% if suc.inventarios %}
+              <table class="table table-sm table-hover mb-0 small">
+                <thead>
+                  <tr>
+                    <th class="ps-2">Producto</th>
+                    <th class="text-end pe-2">Stock</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in suc.inventarios %}
+                  {% if item.producto %}
+                  <tr>
+                    <td class="ps-2 text-truncate" style="max-width: 150px;" title="{{ item.producto.nombre }}">
+                      {{ item.producto.nombre }}
+                    </td>
+                    <td class="text-end pe-2">
+                      <div
+                        class="fw-bold {% if item.stock_actual <= item.stock_minimo_alerta %}text-danger{% else %}text-success{% endif %}">
+                        {{ item.stock_actual | int }} u.
+                      </div>
+                      {% if item.detalles %}
+                      <div class="text-muted" style="font-size: 0.75rem;">
+                        {% for det in item.detalles %}
+                        <span class="badge bg-light text-dark border">{{ det.talla }}: {{ det.cantidad }}</span>
+                        {% endfor %}
+                      </div>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% endif %}
+                  {% endfor %}
+                </tbody>
+              </table>
+              {% else %}
+              <p class="text-center text-muted py-3 small">Sin inventario registrado.</p>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- TAB CATEGORÍAS -->
+          <div class="tab-pane fade" id="cat-{{ suc.id }}" role="tabpanel" aria-labelledby="cat-tab-{{ suc.id }}">
+            <div class="border rounded p-3 bg-light" style="min-height: 150px; max-height: 250px; overflow-y: auto;">
+              {% if suc.categorias_list %}
+              <div class="d-flex flex-wrap gap-2">
+                {% for cat in suc.categorias_list %}
+                <span class="badge bg-white text-dark border shadow-sm">
+                  <i class="bi bi-tag-fill text-secondary"></i> {{ cat.nombre }}
+                </span>
+                {% endfor %}
+              </div>
+              {% else %}
+              <div class="text-center text-muted py-4">
+                <i class="bi bi-tags display-6 mb-2 d-block opacity-25"></i>
+                <span class="small">Sin categorías disponibles.</span>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Editar Sucursal -->
+  <div class="modal fade" id="editSucursalModal{{ suc.id }}" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form action="{{ url_for('tenant.update_branch', sucursal_id=suc.id) }}" method="POST">
+          <div class="modal-header">
+            <h5 class="modal-title">Editar Sucursal</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label">Nombre</label>
+              <input type="text" name="nombre" class="form-control" value="{{ suc.nombre }}" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Dirección</label>
+              <input type="text" name="direccion" class="form-control" value="{{ suc.direccion }}" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Departamento/Ciudad</label>
+              <select name="departamento" class="form-select">
+                <option value="La Paz" {% if suc.departamento=='La Paz' %}selected{% endif %}>La Paz</option>
+                <option value="Santa Cruz" {% if suc.departamento=='Santa Cruz' %}selected{% endif %}>Santa Cruz
+                </option>
+                <option value="Cochabamba" {% if suc.departamento=='Cochabamba' %}selected{% endif %}>Cochabamba
+                </option>
+                <option value="Oruro" {% if suc.departamento=='Oruro' %}selected{% endif %}>Oruro</option>
+                <option value="Potosí" {% if suc.departamento=='Potosí' %}selected{% endif %}>Potosí</option>
+                <option value="Chuquisaca" {% if suc.departamento=='Chuquisaca' %}selected{% endif %}>Chuquisaca
+                </option>
+                <option value="Tarija" {% if suc.departamento=='Tarija' %}selected{% endif %}>Tarija</option>
+                <option value="Beni" {% if suc.departamento=='Beni' %}selected{% endif %}>Beni</option>
+                <option value="Pando" {% if suc.departamento=='Pando' %}selected{% endif %}>Pando</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Teléfono</label>
+              <input type="text" name="telefono" class="form-control" value="{{ suc.telefono or '' }}">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

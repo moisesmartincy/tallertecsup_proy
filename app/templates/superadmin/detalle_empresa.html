@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Detalle - {{ empresa.nombre_comercial }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb bg-white p-3 rounded shadow-sm">
+        <li class="breadcrumb-item"><a href="{{ url_for('superadmin.dashboard') }}"
+                class="text-decoration-none text-secondary"><i class="bi bi-shield-lock-fill"></i> Superadmin</a></li>
+        <li class="breadcrumb-item active fw-bold text-dark" aria-current="page">{{ empresa.nombre_comercial }}</li>
+    </ol>
+</nav>
+
+<div class="card border-0 mb-4 bg-dark text-white shadow overflow-hidden" style="border-radius: 15px;">
+    <div class="card-body p-5 position-relative">
+        <div class="position-absolute top-0 end-0 opacity-25" style="transform: translate(20%, -20%);">
+            <i class="bi bi-building display-1" style="font-size: 15rem;"></i>
+        </div>
+        <div class="position-relative">
+            <h1 class="display-5 fw-bold mb-2">
+                {{ empresa.nombre_comercial }}
+            </h1>
+            <p class="fs-5 opacity-75 mb-3" style="max-width: 700px;">
+                {{ empresa.descripcion or 'Gestión avanzada de la empresa' }}
+            </p>
+            <div>
+                {% if empresa.esta_activa %}
+                <span class="badge bg-success fs-6 border border-light"><i class="bi bi-check-circle"></i> Activa</span>
+                {% else %}
+                <span class="badge bg-danger fs-6 border border-light"><i class="bi bi-x-circle"></i> Inactiva</span>
+                {% endif %}
+                <span class="badge bg-secondary fs-6 border border-light ms-2"><i class="bi bi-layers"></i> Plan: {{
+                    empresa.plan.nombre }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- NAVEGACIÓN ENTRE PESTAÑAS -->
+<ul class="nav nav-pills nav-fill mb-4 p-2 bg-white shadow-sm rounded">
+    <li class="nav-item">
+        <a class="nav-link active fw-bold" href="#">
+            <i class="bi bi-bar-chart-fill"></i> Resumen
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark" href="{{ url_for('superadmin.empresa_ventas', empresa_id=empresa.id) }}">
+            <i class="bi bi-receipt"></i> Ventas
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark" href="{{ url_for('superadmin.empresa_clientes', empresa_id=empresa.id) }}">
+            <i class="bi bi-people-fill"></i> Clientes
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark" href="{{ url_for('superadmin.empresa_productos', empresa_id=empresa.id) }}">
+            <i class="bi bi-box-seam"></i> Productos
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark" href="{{ url_for('superadmin.empresa_categorias', empresa_id=empresa.id) }}">
+            <i class="bi bi-tags-fill"></i> Categorías
+        </a>
+    </li>
+</ul>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card card-shadow border-0 h-100">
+            <div class="card-body text-center">
+                <h3 class="display-6 fw-bold">{{ stats.ventas }}</h3>
+                <p class="text-muted mb-0">Total Ventas</p>
+                <div class="d-grid mt-3">
+                    <a href="{{ url_for('superadmin.empresa_ventas', empresa_id=empresa.id) }}"
+                        class="btn btn-outline-primary">
+                        <i class="bi bi-receipt"></i> Gestionar Ventas
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-shadow border-0 h-100">
+            <div class="card-body text-center">
+                <h3 class="display-6 fw-bold">{{ stats.ingresos|round(2) }} BOB</h3>
+                <p class="text-muted mb-0">Ingresos Totales</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-shadow border-0 h-100">
+            <div class="card-body text-center">
+                <h3 class="display-6 fw-bold">{{ stats.clientes }}</h3>
+                <p class="text-muted mb-0">Clientes Únicos</p>
+                <div class="d-grid mt-3">
+                    <a href="{{ url_for('superadmin.empresa_clientes', empresa_id=empresa.id) }}"
+                        class="btn btn-outline-info">
+                        <i class="bi bi-people"></i> Gestionar Clientes
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-light fw-bold">Información Técnica</div>
+    <div class="card-body">
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item"><strong>ID (UUID):</strong> {{ empresa.id }}</li>
+            <li class="list-group-item"><strong>Slug:</strong> {{ empresa.subdominio_o_slug }}</li>
+            <li class="list-group-item"><strong>Plan:</strong> {{ empresa.plan.nombre }}</li>
+            <li class="list-group-item"><strong>Fecha Registro:</strong> {{ empresa.fecha_creacion }}</li>
+            <li class="list-group-item"><strong>Usuario Admin:</strong> {{ empresa.usuarios[0].email if empresa.usuarios
+                else 'Sin usuario' }}</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

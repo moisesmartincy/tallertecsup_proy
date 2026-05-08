@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Categorías - {{ current_user.empresa.nombre_comercial }}{% endblock %}
+
+{% block content %}
+{% include "tenant/navbar.html" %}
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h2 class="mb-0"><i class="bi bi-tags"></i> Categorías</h2>
+    <div class="d-flex align-items-center gap-2">
+        <form action="{{ url_for('tenant.categorias') }}" method="GET" class="d-flex">
+            <div class="input-group">
+                <input type="text" name="q" class="form-control" placeholder="Buscar categoría..."
+                    value="{{ request.args.get('q', '') }}">
+                <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
+            </div>
+        </form>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newCategoryModal">
+            <i class="bi bi-plus-lg"></i> Nueva
+        </button>
+    </div>
+</div>
+
+<div class="row">
+    {% for cat in categorias %}
+    <div class="col-md-4 mb-4">
+        <a href="{{ url_for('tenant.productos', categoria_id=cat.id) }}" class="text-decoration-none text-dark">
+            <div class="card h-100 shadow-sm hover-shadow transition-all">
+                <div class="card-body text-center p-4">
+                    <div class="mb-3">
+                        <i class="bi bi-folder2-open fs-1 text-primary"></i>
+                    </div>
+                    <h5 class="card-title fw-bold mb-1">{{ cat.nombre }}</h5>
+                    <p class="text-muted small mb-0">
+                        {% if cat.empresa_id %}
+                        <span class="badge bg-info text-dark">Personalizada</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Global</span>
+                        {% endif %}
+                    </p>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <p class="text-primary fw-bold mb-0" style="cursor: pointer;">Ver Productos <i
+                                class="bi bi-arrow-right"></i></p>
+                        {% if cat.empresa_id %}
+                        <form action="{{ url_for('tenant.categoria_delete', id=cat.id) }}" method="POST"
+                            onsubmit="return confirm('¿Eliminar categoría? Los productos pasarán a General.');">
+                            <!-- Evitar que el click en el botón dispare el enlace padre si fuera un <a> envolvente -->
+                            <!-- Como todo el card es un <a>, necesitamos sacar el botón fuera o usar JS/z-index. 
+                                 Mejor opción: Remover el <a> envolvente del card y ponerlo solo en "Ver Productos" o hacer clickable el div via JS.
+                                 Voy a reestructurar levemente para evitar conflictos de click. -->
+                            <button type="submit" class="btn btn-sm btn-outline-danger z-index-top" title="Eliminar"
+                                onclick="event.stopPropagation();">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% else %}
+    <div class="col-12 text-center py-5">
+        <i class="bi bi-tags fs-1 text-muted mb-3 d-block"></i>
+        <h4 class="text-muted">No hay categorías disponibles.</h4>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Modal Nueva Categoría (Reutilizando lógica existente) -->
+<div class="modal fade" id="newCategoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nueva Categoría</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('tenant.categoria_create') }}" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre de la Categoría</label>
+                        <input type="text" name="nombre_categoria" class="form-control" required>
+                        <small class="text-muted">Esta categoría será visible solo para tu empresa.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-shadow:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15) !important;
+    }
+
+    .transition-all {
+        transition: all 0.3s ease;
+    }
+</style>
+
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Mejorar Plan - {{ current_user.empresa.nombre_comercial }}{% endblock %}
+
+{% block content %}
+{% include "tenant/navbar.html" %}
+
+<div class="row text-center mb-5">
+    <div class="col-12">
+        <h2 class="display-5 fw-bold text-primary">Mejora tu Plan</h2>
+        <p class="lead text-muted">Elige el plan que mejor se adapte al crecimiento de tu negocio.</p>
+    </div>
+</div>
+
+<div class="row row-cols-1 row-cols-md-3 mb-4 text-center">
+    {% for plan in planes %}
+    <div class="col">
+        <div
+            class="card mb-4 rounded-3 shadow-sm h-100 {{ 'border-primary' if current_user.empresa.plan_id == plan.id else '' }}">
+            <div
+                class="card-header py-3 {{ 'bg-primary text-white border-primary' if current_user.empresa.plan_id == plan.id else '' }}">
+                <h4 class="my-0 fw-normal">
+                    {{ plan.nombre }}
+                    {% if current_user.empresa.plan_id == plan.id %}
+                    <span class="badge bg-light text-primary fs-6">Actual</span>
+                    {% endif %}
+                </h4>
+            </div>
+            <div class="card-body d-flex flex-column">
+                <h1 class="card-title pricing-card-title">
+                    ${{ "%.2f"|format(plan.precio_mensual) }}<small class="text-muted fw-light">/mes</small>
+                </h1>
+                <ul class="list-unstyled mt-3 mb-4 flex-grow-1 text-start ps-3">
+                    <li class="mb-2"><i class="bi bi-people-fill text-primary"></i>
+                        {% if plan.limite_usuarios %}
+                        {{ plan.limite_usuarios }} Usuarios
+                        {% else %}
+                        <strong>Usuarios Ilimitados</strong>
+                        {% endif %}
+                    </li>
+                    <li class="mb-2"><i class="bi bi-box-seam text-primary"></i>
+                        {% if plan.limite_productos %}
+                        {{ plan.limite_productos }} Productos
+                        {% else %}
+                        <strong>Productos Ilimitados</strong>
+                        {% endif %}
+                    </li>
+                    <li class="mb-2"><i class="bi bi-percent text-primary"></i> Comisión: <strong>{{
+                            plan.comision_porcentaje }}%</strong></li>
+
+                    {% if plan.permite_reportes_avanzados %}
+                    <li class="text-success mb-1"><i class="bi bi-graph-up"></i> Reportes Avanzados</li>
+                    {% else %}
+                    <li class="text-muted text-decoration-line-through mb-1">Reportes Avanzados</li>
+                    {% endif %}
+
+                    {% if plan.tiene_predicciones %}
+                    <li class="text-warning mb-1"><i class="bi bi-stars"></i> IA Predicciones</li>
+                    {% else %}
+                    <li class="text-muted text-decoration-line-through mb-1">IA Predicciones</li>
+                    {% endif %}
+                </ul>
+
+                <div class="mt-auto">
+                    {% if current_user.empresa.plan_id == plan.id %}
+                    <button class="btn btn-outline-secondary w-100 disabled" disabled>Plan Actual</button>
+                    {% else %}
+                    <form action="{{ url_for('tenant.cambiar_plan', plan_id=plan.id) }}" method="POST"
+                        onsubmit="return confirm('¿Estás seguro de cambiar al plan {{ plan.nombre }}?');">
+                        <button type="submit"
+                            class="btn btn-lg w-100 {{ 'btn-primary' if plan.precio_mensual > current_user.empresa.plan.precio_mensual else 'btn-outline-primary' }}">
+                            {{ 'Mejorar' if plan.precio_mensual > current_user.empresa.plan.precio_mensual else
+                            'Seleccionar' }}
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

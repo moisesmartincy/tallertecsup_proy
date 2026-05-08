@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Crear Tienda{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-4 mb-5">
+    <div class="col-lg-10">
+        <div class="card card-shadow border-0">
+            <div class="card-body p-5">
+                <h3 class="text-center mb-4">Comienza tu Negocio Digital</h3>
+
+                <form method="POST" action="{{ url_for('auth.registro_empresa') }}">
+
+                    <h5 class="text-primary mb-3 text-center">1. Elige tu Plan</h5>
+                    <div class="row row-cols-1 row-cols-md-3 mb-4 text-center">
+                        {% for plan in planes %}
+                        <div class="col">
+                            <div class="card mb-4 rounded-3 shadow-sm border-primary h-100">
+                                <div class="card-header py-3 text-white bg-primary border-primary">
+                                    <h4 class="my-0 fw-normal">{{ plan.nombre }}</h4>
+                                </div>
+                                <div class="card-body d-flex flex-column">
+                                    <h1 class="card-title pricing-card-title">
+                                        ${{ plan.precio_mensual }}<small class="text-muted fw-light">/mes</small>
+                                    </h1>
+                                    <ul class="list-unstyled mt-3 mb-4 flex-grow-1 text-start ps-3">
+                                        <li class="mb-2"><i class="bi bi-people-fill"></i>
+                                            {% if plan.limite_usuarios %}
+                                            {{ plan.limite_usuarios }} Usuarios
+                                            {% else %}
+                                            <strong>Usuarios Ilimitados</strong>
+                                            {% endif %}
+                                        </li>
+                                        <li class="mb-2"><i class="bi bi-box-seam"></i>
+                                            {% if plan.limite_productos %}
+                                            {{ plan.limite_productos }} Productos
+                                            {% else %}
+                                            <strong>Productos Ilimitados</strong>
+                                            {% endif %}
+                                        </li>
+                                        <li class="mb-2"><i class="bi bi-percent"></i> Comisión: <strong>{{
+                                                plan.comision_porcentaje }}%</strong></li>
+
+                                        {% if plan.permite_reportes_avanzados %}
+                                        <li class="text-success mb-1"><i class="bi bi-graph-up"></i> Reportes Avanzados
+                                        </li>
+                                        {% else %}
+                                        <li class="text-muted text-decoration-line-through mb-1">Reportes Avanzados</li>
+                                        {% endif %}
+
+                                        {% if plan.tiene_predicciones %}
+                                        <li class="text-warning mb-1"><i class="bi bi-stars"></i> IA Predicciones</li>
+                                        {% else %}
+                                        <li class="text-muted text-decoration-line-through mb-1">IA Predicciones</li>
+                                        {% endif %}
+                                    </ul>
+
+                                    <div class="mt-auto">
+                                        <input type="radio" class="btn-check" name="plan_id" id="plan{{ plan.id }}"
+                                            value="{{ plan.id }}" {% if loop.first %}checked{% endif %}
+                                            autocomplete="off">
+                                        <label class="btn btn-outline-primary w-100"
+                                            for="plan{{ plan.id }}">Seleccionar</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <hr class="my-4">
+
+                    <h5 class="text-primary mb-3"><i class="bi bi-shop"></i> 2. Datos de la Tienda</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nombre Comercial</label>
+                            <input type="text" class="form-control" name="nombre_empresa"
+                                placeholder="Ej. Modas Juanita" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">URL (Slug)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">mitienda.com/</span>
+                                <input type="text" class="form-control" name="slug" placeholder="modas-juanita"
+                                    required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h5 class="text-primary mb-3 mt-3"><i class="bi bi-person-badge"></i> 3. Tus Datos de Acceso</h5>
+                    <div class="mb-3">
+                        <label class="form-label">Nombre Completo</label>
+                        <input type="text" class="form-control" name="nombre_usuario" required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Correo Electrónico</label>
+                            <input type="email" class="form-control" name="email" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Contraseña</label>
+                            <input type="password" class="form-control" name="password" required>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-success btn-lg">Crear Tienda y Pagar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Superadmin Dashboard{% endblock %}
+
+{% block content %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 rounded px-3">
+    <a class="navbar-brand text-warning fw-bold" href="#">
+        <i class="bi bi-shield-lock-fill"></i> PANEL MAESTRO
+    </a>
+    <div class="ms-auto d-flex align-items-center">
+        <span class="text-white me-3 small">Admin: {{ current_user.email }}</span>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-light btn-sm">Salir</a>
+    </div>
+</nav>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white h-100 card-shadow border-0">
+            <div class="card-body text-center">
+                <h1 class="display-4 fw-bold">{{ stats.empresas }}</h1>
+                <p class="lead mb-3"><i class="bi bi-shop"></i> Empresas Registradas</p>
+                <div class="d-flex justify-content-center gap-2">
+                    <a href="{{ url_for('superadmin.productos_globales') }}" class="btn btn-outline-light btn-sm">
+                        <i class="bi bi-globe"></i> Inventario
+                    </a>
+                    <a href="{{ url_for('superadmin.categorias_globales') }}" class="btn btn-outline-light btn-sm">
+                        <i class="bi bi-tags"></i> Categorías
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white h-100 card-shadow border-0">
+            <div class="card-body text-center">
+                <h1 class="display-4 fw-bold">{{ stats.clientes }}</h1>
+                <p class="lead mb-0"><i class="bi bi-people-fill"></i> Clientes Finales</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-info text-white h-100 card-shadow border-0">
+            <div class="card-body text-center">
+                <h1 class="display-4 fw-bold">{{ stats.usuarios }}</h1>
+                <p class="lead mb-0"><i class="bi bi-person-badge"></i> Empleados/Vendedores</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# --- SECCIÓN DE VERIFICACIÓN DE PAGOS --- #}
+{% if empresas_pendientes %}
+<div class="card card-shadow border-0 mb-4 border-warning">
+    <div class="card-header bg-warning text-dark py-3">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history"></i> Solicitudes de Verificación Pendientes</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">Empresa</th>
+                        <th>Plan</th>
+                        <th>Comprobante</th>
+                        <th>Fecha Registro</th>
+                        <th class="text-end pe-4">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for empresa in empresas_pendientes %}
+                    <tr>
+                        <td class="ps-4 fw-bold">{{ empresa.nombre_comercial }}</td>
+                        <td><span class="badge bg-secondary">{{ empresa.plan.nombre }}</span></td>
+                        <td>
+                            {% if empresa.comprobante_pago_url %}
+                            <a href="{{ url_for('static', filename=empresa.comprobante_pago_url) }}" target="_blank"
+                                class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Ver Recibo
+                            </a>
+                            {% else %}
+                            <span class="text-muted small">Sin archivo</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ empresa.fecha_creacion.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td class="text-end pe-4">
+                            <div class="btn-group">
+                                <a href="{{ url_for('superadmin.verificar_empresa', empresa_id=empresa.id, accion='rechazar') }}"
+                                    class="btn btn-outline-danger btn-sm"
+                                    onclick="return confirm('¿Rechazar solicitud?');">
+                                    <i class="bi bi-x-circle"></i> Rechazar
+                                </a>
+                                <a href="{{ url_for('superadmin.verificar_empresa', empresa_id=empresa.id, accion='aprobar') }}"
+                                    class="btn btn-success btn-sm"
+                                    onclick="return confirm('¿Aprobar y Activar empresa?');">
+                                    <i class="bi bi-check-circle"></i> Aprobar
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="card card-shadow border-0">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold text-secondary">Gestión de Tenants (Microempresas)</h5>
+        <form class="d-flex" method="GET" action="{{ url_for('superadmin.dashboard') }}">
+            <input class="form-control form-control-sm me-2" type="search" name="q" placeholder="Buscar empresa..."
+                value="{{ request.args.get('q', '') }}" aria-label="Search">
+            <button class="btn btn-outline-primary btn-sm" type="submit"><i class="bi bi-search"></i></button>
+            {% if request.args.get('q') %}
+            <a href="{{ url_for('superadmin.dashboard') }}" class="btn btn-outline-secondary btn-sm ms-1"
+                title="Limpiar"><i class="bi bi-x-lg"></i></a>
+            {% endif %}
+        </form>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-secondary">
+                    <tr>
+                        <th class="ps-4">Empresa</th>
+                        <th>Plan</th>
+                        <th>Slug (URL)</th>
+                        <th>Fecha Registro</th>
+                        <th>Estado</th>
+                        <th class="text-end pe-4">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for empresa in empresas %}
+                    {% if empresa.subdominio_o_slug != 'admin-system' %}
+                    <tr>
+                        <td class="ps-4 fw-bold">{{ empresa.nombre_comercial }}</td>
+                        <td>
+                            <span class="badge bg-secondary">{{ empresa.plan.nombre }}</span>
+                        </td>
+                        <td><small class="text-muted">/{{ empresa.subdominio_o_slug }}</small></td>
+                        <td>{{ empresa.fecha_creacion.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% if empresa.esta_activa %}
+                            <span class="badge bg-success">Activa</span>
+                            {% else %}
+                            <span class="badge bg-danger">Suspendida/Inactiva</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            {% if empresa.esta_activa %}
+                            <a href="{{ url_for('superadmin.detalle_empresa', empresa_id=empresa.id) }}"
+                                class="btn btn-outline-primary btn-sm" title="Ver Detalles">
+                                <i class="bi bi-eye"></i> Ver
+                            </a>
+                            <a href="{{ url_for('superadmin.toggle_estado_empresa', empresa_id=empresa.id) }}"
+                                class="btn btn-outline-danger btn-sm" title="Suspender Servicio">
+                                <i class="bi bi-pause-circle"></i> Suspender
+                            </a>
+                            {% else %}
+                            <a href="{{ url_for('superadmin.detalle_empresa', empresa_id=empresa.id) }}"
+                                class="btn btn-outline-primary btn-sm" title="Ver Detalles">
+                                <i class="bi bi-eye"></i> Ver
+                            </a>
+                            <a href="{{ url_for('superadmin.toggle_estado_empresa', empresa_id=empresa.id) }}"
+                                class="btn btn-outline-success btn-sm" title="Reactivar Servicio">
+                                <i class="bi bi-play-circle"></i> Activar
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

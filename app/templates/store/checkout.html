@@ -1,0 +1,187 @@
+{% extends "base_store.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+        <h2 class="mb-4 fw-bold text-center">Finalizar Compra</h2>
+
+        <form method="POST" enctype="multipart/form-data">
+            <div class="row g-4">
+                <!-- Columna Izquierda: Detalles del Producto y Envío -->
+                <div class="col-md-7">
+                    <div class="card shadow-sm mb-4 border-0">
+                        <div class="card-body p-4">
+                            <h5 class="card-title fw-bold mb-3">Producto</h5>
+                            <div class="d-flex align-items-center">
+                                <img src="{{ producto.imagen_principal_url }}" alt="{{ producto.nombre }}"
+                                    class="rounded me-3" style="width: 80px; height: 80px; object-fit: cover;">
+                                <div>
+                                    <h6 class="mb-1">{{ producto.nombre }}</h6>
+                                    <p class="mb-0 text-muted small">{{ producto.empresa.nombre_comercial }}</p>
+                                    <span class="fw-bold text-primary">{{ producto.precio_venta }} BOB</span>
+                                    {% if talla %}
+                                    <div class="mt-1">
+                                        <span class="badge bg-dark">Talla: {{ talla }}</span>
+                                        <input type="hidden" name="talla" value="{{ talla }}">
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <hr class="my-3">
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small text-muted">Cantidad</label>
+                                <input type="number" name="cantidad" id="inputCantidad" class="form-control" value="1"
+                                    min="1" style="width: 100px;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body p-4">
+                            <h5 class="card-title fw-bold mb-3">Método de Entrega</h5>
+
+                            <div class="form-check p-3 border rounded mb-2 bg-light">
+                                <input class="form-check-input" type="radio" name="tipo_entrega" id="entregaTienda"
+                                    value="TIENDA" checked onchange="toggleDelivery()">
+                                <label class="form-check-label w-100" for="entregaTienda">
+                                    <div class="d-flex justify-content-between">
+                                        <strong>Recoger en Tienda</strong>
+                                        <span class="text-success fw-bold">Gratis</span>
+                                    </div>
+                                    <small class="text-muted d-block mb-2">Visítanos en la dirección de la
+                                        empresa.</small>
+
+                                    {% if sucursales %}
+                                    <div id="divSucursal" class="mt-2">
+                                        <select name="sucursal_id" class="form-select form-select-sm" required>
+                                            {% for suc in sucursales %}
+                                            <option value="{{ suc.id }}">
+                                                {{ suc.nombre }} {% if suc.es_matriz %}(Matriz){% endif %} - {{
+                                                suc.direccion }}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    {% endif %}
+                                </label>
+                            </div>
+
+                            <div class="form-check p-3 border rounded">
+                                <input class="form-check-input" type="radio" name="tipo_entrega" id="entregaDelivery"
+                                    value="DELIVERY" onchange="toggleDelivery()">
+                                <label class="form-check-label w-100" for="entregaDelivery">
+                                    <div class="d-flex justify-content-between">
+                                        <strong>Delivery a Domicilio</strong>
+                                        <span class="text-dark fw-bold">+ {{ costo_delivery_estandar }} BOB</span>
+                                    </div>
+                                    <small class="text-muted">Te lo llevamos a tu puerta.</small>
+                                </label>
+                            </div>
+
+                            <div id="divDireccion" class="mt-3 d-none">
+                                <label class="form-label small fw-bold">Dirección de Entrega</label>
+                                <textarea class="form-control" name="direccion" rows="2"
+                                    placeholder="Describe tu ubicación (Calle, Nro, Referencias)">{{ current_user.direccion_defecto or '' }}</textarea>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Resumen y Pago -->
+                <div class="col-md-5">
+                    <div class="card shadow-sm border-0 bg-light">
+                        <div class="card-body p-4">
+                            <h5 class="card-title fw-bold mb-4">Resumen del Pedido</h5>
+
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Subtotal</span>
+                                <span id="spanSubtotal">{{ producto.precio_venta }} BOB</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 text-muted">
+                                <span>Envío</span>
+                                <span id="spanEnvio">0.00 BOB</span>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between mb-4">
+                                <span class="h5 fw-bold">Total a Pagar</span>
+                                <span class="h4 fw-bold text-primary" id="spanTotal">{{ producto.precio_venta }}
+                                    BOB</span>
+                            </div>
+
+                            <hr class="mb-4">
+
+                            <h6 class="fw-bold mb-3"><i class="bi bi-qr-code-scan"></i> Pago con QR</h6>
+                            <div class="text-center mb-3 p-3 bg-white rounded border">
+                                {% if empresa.qr_cobro_url %}
+                                <img src="{{ empresa.qr_cobro_url }}" alt="QR Pago" class="img-fluid"
+                                    style="max-height: 200px;">
+                                {% else %}
+                                <div class="py-5 text-muted bg-light">
+                                    <i class="bi bi-image fs-1 d-block mb-2"></i>
+                                    Sin QR Configurado (Pagar en efectivo)
+                                </div>
+                                {% endif %}
+                                <p class="small text-muted mt-2 mb-0">Escanea y paga el monto exacto.</p>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold">Subir Comprobante</label>
+                                <input type="file" name="comprobante" class="form-control" accept="image/*" required>
+                                <div class="form-text small">Sube una captura de tu transferencia.</div>
+                            </div>
+
+                            <button type="submit" class="btn btn-dark w-100 py-2 fw-bold">Confirmar Compra</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const precioBase = parseFloat("{{ producto.precio_venta }}");
+    const costoDelivery = parseFloat("{{ costo_delivery_estandar }}");
+
+    function actualizarTotal() {
+        const cantidad = parseInt(document.getElementById('inputCantidad').value) || 1;
+        const usaDelivery = document.getElementById('entregaDelivery').checked;
+
+        const subtotal = precioBase * cantidad;
+        const envio = usaDelivery ? costoDelivery : 0;
+        const total = subtotal + envio;
+
+        document.getElementById('spanSubtotal').innerText = subtotal.toFixed(2) + " BOB";
+        document.getElementById('spanEnvio').innerText = envio.toFixed(2) + " BOB";
+        document.getElementById('spanTotal').innerText = total.toFixed(2) + " BOB";
+    }
+
+    function toggleDelivery() {
+        const divDireccion = document.getElementById('divDireccion');
+        const divSucursal = document.getElementById('divSucursal');
+        const usaDelivery = document.getElementById('entregaDelivery').checked;
+
+        if (usaDelivery) {
+            divDireccion.classList.remove('d-none');
+            if (divSucursal) {
+                divSucursal.classList.add('d-none');
+                const select = divSucursal.querySelector('select');
+                if (select) select.removeAttribute('required');
+            }
+        } else {
+            divDireccion.classList.add('d-none');
+            if (divSucursal) {
+                divSucursal.classList.remove('d-none');
+                const select = divSucursal.querySelector('select');
+                if (select) select.setAttribute('required', 'true');
+            }
+        }
+        actualizarTotal();
+    }
+
+    document.getElementById('inputCantidad').addEventListener('input', actualizarTotal);
+</script>
+{% endblock %}
